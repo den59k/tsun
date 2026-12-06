@@ -243,12 +243,21 @@ pub fn stat(path: &str, follow: bool) -> Result<Stat, SysError> {
     Ok([kind, size, mode, ms(m.modified()), ms(m.accessed()), changed, ms(m.created())])
 }
 
-/// The names in a directory, in the order the system lists them (as node's).
+/// The names in a directory, in node's order: on Windows the order the system lists them, on
+/// every other system sorted by their bytes (libuv sorts what `scandir` gives with `strcmp`,
+/// where the system's own order is the file system's: a hash's on ext4).
 pub fn read_dir(path: &str) -> Result<List<String>, SysError> {
     let entries = fs::read_dir(path).map_err(|e| if Path::new(path).exists() && !is_dir(path) { SysError::new("ENOTDIR", "scandir") } else { sys(&e, "scandir") })?;
-    let mut names = List::default();
+    let mut found = Vec::new();
     for entry in entries {
-        names.push(entry.map_err(|e| sys(&e, "scandir"))?.file_name().to_string_lossy().into_owned());
+        found.push(entry.map_err(|e| sys(&e, "scandir"))?.file_name().to_string_lossy().into_owned());
+    }
+    if !cfg!(windows) {
+        found.sort_unstable_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
+    }
+    let mut names = List::default();
+    for name in found {
+        names.push(name);
     }
     Ok(names)
 }

@@ -61,10 +61,12 @@ fn version_and_help() {
     let out = tsun(&root(), &["--version"]);
     ok(&out);
     assert!(out.stdout.starts_with(concat!("tsun ", env!("CARGO_PKG_VERSION"))), "{}", out.stdout);
-    // The engine and chisel by the commits Cargo.toml names.
+    // The engine by the version Cargo.lock resolved, chisel by the commit Cargo.toml names.
+    let lock = std::fs::read_to_string(root().join("Cargo.lock")).unwrap();
+    let engine = lock.lines().skip_while(|l| l.trim() != "name = \"tsundere-vm\"").nth(1).and_then(|l| l.trim().strip_prefix("version = \"")).and_then(|v| v.strip_suffix('"')).unwrap();
     let manifest = std::fs::read_to_string(root().join("Cargo.toml")).unwrap();
     let rev = |dep: &str| manifest.lines().find(|l| l.starts_with(dep)).and_then(|l| l.split("rev = \"").nth(1)).map(|r| r[..7].to_string()).unwrap();
-    assert!(out.stdout.contains(&format!("engine tsundere {}", rev("tsundere-vm"))) && out.stdout.contains(&format!("chisel {}", rev("chisel-core"))), "{}", out.stdout);
+    assert!(out.stdout.contains(&format!("engine tsundere {engine},")) && out.stdout.contains(&format!("chisel {}", rev("chisel-core"))), "{}", out.stdout);
     let help = tsun(&root(), &["--help"]);
     ok(&help);
     assert!(help.stdout.contains("tsun is not Node"), "{}", help.stdout);

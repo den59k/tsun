@@ -138,7 +138,7 @@ fn command(args: Vec<String>) -> i32 {
         "-V" | "--version" | "version" => {
             println!(
                 "tsun {VERSION} (engine tsundere {}, bytecode format {}, bundler chisel {}, JIT {})",
-                env!("TSUN_ENGINE_REV"),
+                env!("TSUN_ENGINE_VERSION"),
                 tsundere_vm::file::VERSION,
                 env!("TSUN_CHISEL_REV"),
                 if JIT { "on" } else { "not in this build" }

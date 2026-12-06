@@ -14,12 +14,11 @@ path = "src/main.rs"
 [dependencies]
 # chisel, the bundler, and its bytecode back end (the engine's compiler, the check of the declared
 # types, the evaluator of `comptime`), pinned to one commit. chisel-tsundere pins the engine below.
-chisel-core = { git = "https://github.com/letary/chisel", rev = "b1fdc688bf630ccf88e6de638b89d4c84a6e89fb" }
-chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "b1fdc688bf630ccf88e6de638b89d4c84a6e89fb" }
-# The engine, at the very commit chisel-tsundere names (the same URL and `rev` text, so that cargo
-# takes the two as one package and links one engine: a bytecode file belongs to the engine that
-# wrote it).
-tsundere-vm = { git = "https://github.com/letary/tsundere", rev = "eb77e1246bba6540d896d1933834d3ae06d5f019", features = ["bundler"] }
+chisel-core = { git = "https://github.com/letary/chisel", rev = "1458e5a4b1bccfc6ba34de6548b82f30cde0976f" }
+chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "1458e5a4b1bccfc6ba34de6548b82f30cde0976f" }
+# The engine, the version chisel-tsundere takes (cargo links one engine for the two: a bytecode
+# file belongs to the minor version of the engine that wrote it).
+tsundere-vm = { version = "0.1", features = ["bundler"] }
 # The parser chisel parses with (the same version, so one copy): tsun parses a module that may use
 # what it does not run (CommonJS, `import()`, `import.meta`) to find it at its place.
 swc_core = { version = "=85.1.1", features = ["common", "ecma_ast", "ecma_parser", "ecma_parser_typescript", "ecma_visit"] }
@@ -33,7 +32,7 @@ tokio = { version = "1.52", default-features = false, features = ["rt", "time", 
 # The JIT (the engine's `dere` feature, Cranelift) where the engine supports it: x86_64 and
 # aarch64. Elsewhere the binary is built without it.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-tsundere-vm = { git = "https://github.com/letary/tsundere", rev = "eb77e1246bba6540d896d1933834d3ae06d5f019", features = ["bundler", "dere"] }
+tsundere-vm = { version = "0.1", features = ["bundler", "dere"] }
 
 [profile.release]
 opt-level = 3

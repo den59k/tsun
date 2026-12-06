@@ -112,7 +112,7 @@ export function statSync(path: string | Uint8Array, options?: { throwIfNoEntry?:
   }
 }
 
-/** The names in a directory, in the system's order; with `{ recursive: true }`, the paths of
+/** The names in a directory, in node's order (the host's `readDir`); with `{ recursive: true }`, the paths of
  *  everything under it, relative to it, each directory's after the names before it (node's
  *  order). */
 export function readdirSync(path: string | Uint8Array, options?: string | { encoding?: string | null; recursive?: boolean; withFileTypes?: false } | null): string[] {

@@ -79,7 +79,7 @@ export async function stat(path: string | Uint8Array, options?: { bigint?: false
   return new Stats(await run<Float64Array>((done) => statAsync(p, true, done), p))
 }
 
-/** The names in a directory, in the system's order; with `{ recursive: true }`, the paths of
+/** The names in a directory, in node's order (the host's `readDir`); with `{ recursive: true }`, the paths of
  *  everything under it, relative to it (node's order). */
 export async function readdir(path: string | Uint8Array, options?: string | { encoding?: string | null; recursive?: boolean; withFileTypes?: false } | null): Promise<string[]> {
   const p = validatedPath(path)
