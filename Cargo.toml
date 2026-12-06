@@ -1,0 +1,44 @@
+[package]
+name = "tsun"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A command-line runner for TypeScript projects: bundled by chisel, compiled to bytecode and run by the tsundere engine."
+repository = "https://github.com/den59k/tsun"
+publish = false
+
+[[bin]]
+name = "tsun"
+path = "src/main.rs"
+
+[dependencies]
+# chisel, the bundler, and its bytecode back end (the engine's compiler, the check of the declared
+# types, the evaluator of `comptime`), pinned to one commit. chisel-tsundere pins the engine below.
+chisel-core = { git = "https://github.com/letary/chisel", rev = "b1fdc688bf630ccf88e6de638b89d4c84a6e89fb" }
+chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "b1fdc688bf630ccf88e6de638b89d4c84a6e89fb" }
+# The engine, at the very commit chisel-tsundere names (the same URL and `rev` text, so that cargo
+# takes the two as one package and links one engine: a bytecode file belongs to the engine that
+# wrote it).
+tsundere-vm = { git = "https://github.com/letary/tsundere", rev = "eb77e1246bba6540d896d1933834d3ae06d5f019", features = ["bundler"] }
+# The parser chisel parses with (the same version, so one copy): tsun parses a module that may use
+# what it does not run (CommonJS, `import()`, `import.meta`) to find it at its place.
+swc_core = { version = "=85.1.1", features = ["common", "ecma_ast", "ecma_parser", "ecma_parser_typescript", "ecma_visit"] }
+serde = "1"
+serde_json = "1"
+# The event loop's base: a current-thread runtime that waits for the next timer or finished
+# operation, and its pool of threads for blocking work (node:fs/promises). Sockets (its `net`
+# feature, on the same thread) are what fetch and serve will add.
+tokio = { version = "1.52", default-features = false, features = ["rt", "time", "sync"] }
+
+# The JIT (the engine's `dere` feature, Cranelift) where the engine supports it: x86_64 and
+# aarch64. Elsewhere the binary is built without it.
+[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
+tsundere-vm = { git = "https://github.com/letary/tsundere", rev = "eb77e1246bba6540d896d1933834d3ae06d5f019", features = ["bundler", "dere"] }
+
+[profile.release]
+opt-level = 3
+# The engine's own release profile: its interpreter is measured with fat LTO and one codegen unit.
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

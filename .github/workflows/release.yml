@@ -1,0 +1,173 @@
+# Builds tsun for every platform and attaches the archives to a GitHub release.
+#
+# The ordinary way: publish a release, and the binaries arrive on it a few minutes later.
+#
+#   bash scripts/release.sh [version]     (checks the tree and what GitHub's main has, pushes main
+#                                          when it is behind, then runs `gh release create`)
+#
+# Pushing a `v*` tag works too (the release is created for it), and so does running the workflow
+# by hand for a tag that exists (Actions, "release", "Run workflow": to build again, or to add the
+# binaries to a release made before this workflow was there).
+#
+# The tag must be `v` + the version in Cargo.toml, on a commit that says so: a tag put on another
+# commit fails here, before anything is built.
+#
+# The JIT (the engine's `dere` feature, Cranelift) is in every binary: each target is x86_64 or
+# aarch64 (Cargo.toml).
+
+name: release
+
+on:
+  release:
+    types: [ published ]
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to build (v0.1.0)"
+        required: true
+
+permissions:
+  contents: write # create the release + upload assets
+
+# A release made by `gh release create` may raise both events (the tag's push and the release's
+# publication): the runs of one tag go one after another, and the second finds the archives there.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.assets.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: The tag is the version Cargo.toml has
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::the tag is $TAG, and Cargo.toml at its commit says version $version: tag the commit that has the version"
+            exit 1
+          fi
+      - name: Create the release for this tag if it doesn't exist
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+      - name: Is there anything to build
+        id: assets
+        run: |
+          set -euo pipefail
+          # Five archives and their five checksums are there: an earlier run of this tag made them.
+          # A run by hand builds again whatever is there.
+          have=$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(startswith("tsun-"))] | length')
+          if [ "$have" -ge 10 ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "the release has its $have files: nothing to build"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The mac binaries are linked on Linux by zig (cargo-zigbuild), as chisel's are: tsun is Rust
+          # (and psm's few lines of assembly, which zig assembles) and links nothing of macOS but
+          # libSystem, so no Apple SDK is needed. zig signs the arm64 binary ad hoc, which macOS
+          # requires. They are run on a Mac afterwards (`mac`, below).
+          - { target: aarch64-apple-darwin,        os: ubuntu-latest, zig: true } # mac arm64 (cross, zig)
+          - { target: x86_64-apple-darwin,         os: ubuntu-latest, zig: true } # mac x64 (cross, zig)
+          - { target: x86_64-unknown-linux-musl,   os: ubuntu-latest }    # linux x64 (static)
+          - { target: aarch64-unknown-linux-musl,  os: ubuntu-24.04-arm } # linux arm64 (static, native)
+          - { target: x86_64-pc-windows-msvc,      os: windows-latest }   # windows x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      # The nightly rust-toolchain.toml names (the engine's).
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-18
+          targets: ${{ matrix.target }}
+      - name: Install musl tools
+        if: endsWith(matrix.target, '-musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Install zig and cargo-zigbuild
+        if: matrix.zig
+        run: |
+          set -euo pipefail
+          curl -sSfL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz -o "$RUNNER_TEMP/zig.tar.xz"
+          mkdir -p "$RUNNER_TEMP/zig" && tar xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/zig" --strip-components=1
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+          cargo install --locked cargo-zigbuild@0.24.1
+      - name: Build
+        shell: bash
+        # The release profile strips the binary (`strip = "symbols"`). For a mac target rustc would run
+        # a `strip` for Mach-O, which a Linux runner does not have, and a strip after zig's signature
+        # would break it: the mac binaries are left unstripped.
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: ${{ matrix.zig && 'none' || 'symbols' }}
+        run: cargo ${{ matrix.zig && 'zigbuild' || 'build' }} --release --locked --target ${{ matrix.target }}
+      - name: Smoke test
+        if: ${{ !matrix.zig }}
+        shell: bash
+        run: bash .github/smoke.sh "target/${{ matrix.target }}/release/tsun"
+
+      - name: Archive + upload to the GitHub release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.target }}" = "x86_64-pc-windows-msvc" ]; then BIN=tsun.exe; else BIN=tsun; fi
+          mkdir -p dist && cp "target/${{ matrix.target }}/release/$BIN" "dist/$BIN"
+          cp README.md LICENSE dist/
+          cd dist
+          if [ "$BIN" = "tsun.exe" ]; then
+            ARCHIVE="tsun-${{ matrix.target }}.zip"
+            7z a "$ARCHIVE" "$BIN" README.md LICENSE >/dev/null
+          else
+            ARCHIVE="tsun-${{ matrix.target }}.tar.gz"
+            tar czf "$ARCHIVE" "$BIN" README.md LICENSE
+          fi
+          # The archive's SHA-256 beside it, in the form `sha256sum -c` reads.
+          if command -v sha256sum >/dev/null; then sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"; else shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"; fi
+          gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" --clobber
+
+  # The mac binaries were linked on Linux and never run there: run what the release has on a Mac.
+  # Apple silicon natively; the Intel one under Rosetta, where the runner has it.
+  mac:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Apple silicon
+        run: |
+          set -euo pipefail
+          mkdir arm64 && cd arm64
+          gh release download "$TAG" --pattern "tsun-aarch64-apple-darwin.tar.gz*"
+          shasum -a 256 -c tsun-aarch64-apple-darwin.tar.gz.sha256
+          tar xzf tsun-aarch64-apple-darwin.tar.gz
+          cd .. && bash .github/smoke.sh arm64/tsun
+      - name: Intel, under Rosetta
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          mkdir x64 && cd x64
+          gh release download "$TAG" --pattern "tsun-x86_64-apple-darwin.tar.gz*"
+          shasum -a 256 -c tsun-x86_64-apple-darwin.tar.gz.sha256
+          tar xzf tsun-x86_64-apple-darwin.tar.gz
+          cd .. && bash .github/smoke.sh x64/tsun

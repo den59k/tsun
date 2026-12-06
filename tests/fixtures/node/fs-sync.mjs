@@ -1,0 +1,127 @@
+// node:fs's synchronous functions against node's answers, errors included. Run by node and by
+// tsun in an empty directory; the two outputs are compared (tests/cli.rs).
+import fs, { readFileSync, writeFileSync, appendFileSync, existsSync, statSync, readdirSync, mkdirSync, rmSync, unlinkSync, renameSync, copyFileSync, constants } from "node:fs"
+import * as fsNs from "fs"
+
+const bytes = (b) => `${b.constructor === Uint8Array || b instanceof Uint8Array ? "bytes" : typeof b}(${b.length}) [${Array.from(b).join(",")}]`
+const error = (e) => {
+  const fields = ["errno", "code", "syscall", "path", "dest"].filter((k) => e[k] !== undefined).map((k) => `${k}=${JSON.stringify(e[k])}`)
+  return `${e.name} ${e instanceof Error} ${fields.join(" ")} | ${e.message} | ${String(e)}`
+}
+const show = (label, f) => {
+  try {
+    const r = f()
+    console.log(label, "->", r instanceof Uint8Array ? bytes(r) : JSON.stringify(r))
+  } catch (e) {
+    console.log(label, "!!", error(e))
+  }
+}
+
+show("mkdir", () => mkdirSync("w"))
+show("write text", () => writeFileSync("w/a.txt", "héllo\nwörld\n"))
+show("read utf8", () => readFileSync("w/a.txt", "utf8"))
+show("read UTF-8 option", () => readFileSync("w/a.txt", { encoding: "UTF-8" }))
+show("read bytes", () => readFileSync("w/a.txt"))
+show("read latin1", () => readFileSync("w/a.txt", "latin1"))
+show("read hex", () => readFileSync("w/a.txt", "hex"))
+show("read base64", () => readFileSync("w/a.txt", "base64"))
+show("read base64url", () => readFileSync("w/a.txt", "base64url"))
+show("read utf16le", () => readFileSync("w/a.txt", "utf16le"))
+show("read ascii", () => readFileSync("w/a.txt", "ascii"))
+show("write bytes", () => writeFileSync("w/b.bin", new Uint8Array([0, 1, 254, 255])))
+show("read back", () => readFileSync("w/b.bin"))
+show("write Float32Array", () => writeFileSync("w/f.bin", new Float32Array([1.5])))
+show("read it", () => readFileSync("w/f.bin"))
+show("write DataView", () => writeFileSync("w/d.bin", new DataView(new Uint8Array([9, 8, 7]).buffer, 1, 2)))
+show("read it", () => readFileSync("w/d.bin"))
+show("write hex", () => writeFileSync("w/h.txt", "48656c6c6fzz00", "hex"))
+show("read it", () => readFileSync("w/h.txt", "utf8"))
+show("write base64", () => writeFileSync("w/h.txt", "aGVsbG8gd29ybGQ=", { encoding: "base64" }))
+show("read it", () => readFileSync("w/h.txt", "utf8"))
+show("write latin1", () => writeFileSync("w/h.txt", "ÿé", "latin1"))
+show("read it", () => readFileSync("w/h.txt"))
+show("write utf16le", () => writeFileSync("w/h.txt", "hé", "utf16le"))
+show("read it", () => readFileSync("w/h.txt"))
+show("invalid UTF-8 read", () => (writeFileSync("w/bad.txt", new Uint8Array([0x61, 0xff, 0xc3, 0x62])), readFileSync("w/bad.txt", "utf8")))
+show("append", () => appendFileSync("w/a.txt", "more"))
+show("append bytes", () => appendFileSync("w/a.txt", new Uint8Array([33])))
+show("read appended", () => readFileSync("w/a.txt", "utf8"))
+show("append new file", () => appendFileSync("w/new.txt", "x"))
+show("write flag a", () => writeFileSync("w/new.txt", "y", { flag: "a" }))
+show("read it", () => readFileSync("w/new.txt", "utf8"))
+show("write flag wx exists", () => writeFileSync("w/new.txt", "z", { flag: "wx" }))
+show("write flag wx new", () => writeFileSync("w/wx.txt", "z", { flag: "wx" }))
+show("exists file", () => existsSync("w/a.txt"))
+show("exists dir", () => existsSync("w"))
+show("exists missing", () => existsSync("w/nope"))
+show("exists bytes path", () => existsSync(new Uint8Array([119])))
+
+const st = statSync("w/a.txt")
+console.log("stat file", st.isFile(), st.isDirectory(), st.isSymbolicLink(), st.size, typeof st.mtimeMs, Math.abs(Date.now() - st.mtimeMs) < 600000, st.mtime instanceof Date, Math.abs(st.mtime.getTime() - st.mtimeMs) < 1)
+const sd = statSync("w")
+console.log("stat dir", sd.isFile(), sd.isDirectory(), typeof sd.size, (sd.mode & 0o170000).toString(8), (st.mode & 0o170000).toString(8))
+show("stat missing", () => statSync("w/nope"))
+show("stat missing, no throw", () => statSync("w/nope", { throwIfNoEntry: false }))
+show("stat under a file", () => statSync("w/a.txt/x"))
+
+show("mkdir nested", () => mkdirSync("w/x/y"))
+show("mkdir existing", () => mkdirSync("w"))
+show("mkdir recursive", () => mkdirSync("w/x/y/z", { recursive: true }))
+show("mkdir recursive again", () => mkdirSync("w/x/y/z", { recursive: true }))
+show("mkdir recursive under a file", () => mkdirSync("w/a.txt/q", { recursive: true }))
+show("mkdir recursive on a file", () => mkdirSync("w/a.txt", { recursive: true }))
+show("mkdir under a file", () => mkdirSync("w/a.txt/q"))
+show("mkdir recursive not boolean", () => mkdirSync("w/q", { recursive: 1 }))
+
+show("readdir", () => readdirSync("w").sort())
+show("readdir utf8", () => readdirSync("w", "utf8").sort())
+show("readdir recursive", () => readdirSync("w", { recursive: true }))
+show("readdir missing", () => readdirSync("w/nope"))
+show("readdir file", () => readdirSync("w/a.txt"))
+
+show("copy", () => copyFileSync("w/a.txt", "w/c.txt"))
+show("read copy", () => readFileSync("w/c.txt", "utf8"))
+show("copy over", () => copyFileSync("w/b.bin", "w/c.txt"))
+show("copy excl", () => copyFileSync("w/a.txt", "w/c.txt", constants.COPYFILE_EXCL))
+show("copy missing", () => copyFileSync("w/nope", "w/c2.txt"))
+show("copy into missing dir", () => copyFileSync("w/a.txt", "w/nope/c.txt"))
+
+show("rename", () => renameSync("w/c.txt", "w/d.txt"))
+show("renamed", () => [existsSync("w/c.txt"), existsSync("w/d.txt")])
+show("rename over", () => renameSync("w/d.txt", "w/b.bin"))
+show("rename missing", () => renameSync("w/nope", "w/e"))
+show("rename into missing dir", () => renameSync("w/b.bin", "w/nope/b.bin"))
+show("rename dir", () => renameSync("w/x", "w/x2"))
+
+show("copy onto a dir", () => copyFileSync("w/a.txt", "w/x2"))
+show("rename onto a dir", () => renameSync("w/a.txt", "w/x2"))
+show("unlink a dir", () => unlinkSync("w/x2"))
+show("unlink", () => unlinkSync("w/b.bin"))
+show("unlink missing", () => unlinkSync("w/b.bin"))
+
+show("rm file", () => rmSync("w/new.txt"))
+show("rm missing", () => rmSync("w/nope"))
+show("rm missing force", () => rmSync("w/nope", { force: true }))
+show("rm dir", () => rmSync("w/x2"))
+show("rm dir recursive", () => rmSync("w/x2", { recursive: true }))
+show("rm gone", () => existsSync("w/x2"))
+show("rm force not boolean", () => rmSync("w/x2", { force: "yes" }))
+
+show("read missing", () => readFileSync("w/nope.txt"))
+show("read missing utf8", () => readFileSync("w/nope.txt", "utf8"))
+show("read dir", () => readFileSync("w"))
+show("read bad encoding", () => readFileSync("w/a.txt", "klingon"))
+show("read bad options", () => readFileSync("w/a.txt", 5))
+show("write into missing dir", () => writeFileSync("w/nope/x.txt", "x"))
+show("write bad data", () => writeFileSync("w/x.txt", 5))
+show("write object", () => writeFileSync("w/x.txt", {}))
+show("path not string", () => readFileSync(true))
+show("path object", () => statSync({}))
+show("path undefined", () => mkdirSync(undefined))
+show("path with NUL", () => readFileSync("w/a\u0000b"))
+show("rename path not string", () => renameSync("w/a.txt", 3))
+show("copy path not string", () => copyFileSync(null, "w/x"))
+
+console.log("default", typeof fs.readFileSync, typeof fs.promises.readFile, fs.constants.COPYFILE_EXCL, typeof fsNs.statSync, fsNs.default === fs)
+show("rm all", () => rmSync("w", { recursive: true }))
+show("left", () => readdirSync("."))

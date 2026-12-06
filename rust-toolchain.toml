@@ -1,0 +1,4 @@
+# The engine (tsundere) builds on this nightly only, as does chisel's back end that links it:
+# keep the three the same.
+[toolchain]
+channel = "nightly-2026-11-18"
