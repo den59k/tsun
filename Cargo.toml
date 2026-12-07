@@ -14,8 +14,8 @@ path = "src/main.rs"
 [dependencies]
 # chisel, the bundler, and its bytecode back end (the engine's compiler, the check of the declared
 # types, the evaluator of `comptime`), pinned to one commit. chisel-tsundere pins the engine below.
-chisel-core = { git = "https://github.com/letary/chisel", rev = "1458e5a4b1bccfc6ba34de6548b82f30cde0976f" }
-chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "1458e5a4b1bccfc6ba34de6548b82f30cde0976f" }
+chisel-core = { git = "https://github.com/letary/chisel", rev = "dfa3cbba773356fe13747f4b16b3f21443423cdb" }
+chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "dfa3cbba773356fe13747f4b16b3f21443423cdb" }
 # The engine, the version chisel-tsundere takes (cargo links one engine for the two: a bytecode
 # file belongs to the minor version of the engine that wrote it).
 tsundere-vm = { version = "0.1", features = ["bundler"] }
