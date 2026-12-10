@@ -216,7 +216,7 @@ fn check_reports_the_rules_of_typed_code_at_their_places() {
     assert_eq!(bad.code, 1);
     let err = bad.err();
     assert!(err.contains("error: the result is f64, but this value is dynamic") && err.contains("--> bad.ts:3:10"), "{err}");
-    assert!(err.contains("error: the field `name` of a struct class is declared f64 or i32") && err.contains("--> bad.ts:8:3"), "{err}");
+    assert!(err.contains("error: the field `x` is declared f64: a typed field has an initialiser") && err.contains("--> bad.ts:7:3"), "{err}");
     assert!(err.contains("3 |   return x / 2\n  |          ^"), "{err}");
     // `run` refuses it the same way, and runs nothing.
     let run = tsun(&dir, &["bad.ts"]);

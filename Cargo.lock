@@ -188,7 +188,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 [[package]]
 name = "chisel-cli"
 version = "0.0.1"
-source = "git+https://github.com/letary/chisel?rev=dfa3cbba773356fe13747f4b16b3f21443423cdb#dfa3cbba773356fe13747f4b16b3f21443423cdb"
+source = "git+https://github.com/letary/chisel?rev=48ee7754eeb46859d4f6beb6352a6d3ed572d851#48ee7754eeb46859d4f6beb6352a6d3ed572d851"
 dependencies = [
  "anyhow",
  "chisel-core",
@@ -199,7 +199,7 @@ dependencies = [
 [[package]]
 name = "chisel-core"
 version = "0.0.1"
-source = "git+https://github.com/letary/chisel?rev=dfa3cbba773356fe13747f4b16b3f21443423cdb#dfa3cbba773356fe13747f4b16b3f21443423cdb"
+source = "git+https://github.com/letary/chisel?rev=48ee7754eeb46859d4f6beb6352a6d3ed572d851#48ee7754eeb46859d4f6beb6352a6d3ed572d851"
 dependencies = [
  "anyhow",
  "serde",
@@ -210,7 +210,7 @@ dependencies = [
 [[package]]
 name = "chisel-tsundere"
 version = "0.0.1"
-source = "git+https://github.com/letary/chisel?rev=dfa3cbba773356fe13747f4b16b3f21443423cdb#dfa3cbba773356fe13747f4b16b3f21443423cdb"
+source = "git+https://github.com/letary/chisel?rev=48ee7754eeb46859d4f6beb6352a6d3ed572d851#48ee7754eeb46859d4f6beb6352a6d3ed572d851"
 dependencies = [
  "chisel-cli",
  "chisel-core",
@@ -1852,9 +1852,9 @@ dependencies = [
 
 [[package]]
 name = "tsundere-builtins"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e1fa516b0c017af3958669cf551307a22c8bd740db7294b2d3b70bc6395ccac"
+checksum = "01836bb427085e0d6cd7cbf95c94d55bcfd0043a97dd5a035fabb4b4cf3ca643"
 dependencies = [
  "icu_normalizer",
  "libm",
@@ -1864,9 +1864,9 @@ dependencies = [
 
 [[package]]
 name = "tsundere-compiler"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fae629fa5af68cc37beae0a6edcb52c1b25b04ecefb9396605a1bf0627cb7b54"
+checksum = "8eb2f37efa6511cea5d1851a2f45da4ed5cc12bae44ce9a6b6a96ed9b0098374"
 dependencies = [
  "swc_common",
  "swc_ecma_ast",
@@ -1878,9 +1878,9 @@ dependencies = [
 
 [[package]]
 name = "tsundere-core"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "708e4109bc4a9149bee0f224cb397462ee998106974d418232c625cfabb76586"
+checksum = "36c8bb9d8ab6092d33fd5c16155e11ba8e8e785a0f6591789e71fa27c41a5c89"
 dependencies = [
  "libc",
  "ryu-js",
@@ -1888,33 +1888,35 @@ dependencies = [
 
 [[package]]
 name = "tsundere-jit"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f350c02cdccbe4789afeea7f70a3dfcad7aa74473642b1325487021f926fc8d2"
+checksum = "31ad1a38547f78737bdc756bfe63818a9e3cf24e347e68bc81d8d89e1e426883"
 dependencies = [
+ "anyhow",
  "cranelift-codegen",
  "cranelift-frontend",
  "cranelift-jit",
  "cranelift-module",
  "libm",
+ "region",
  "stacker",
  "tsundere-core",
 ]
 
 [[package]]
 name = "tsundere-regexp"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56a7f1ddbed955238d3785a6058bd82c9d2adae95d3846221282546e4ae8d272"
+checksum = "ac52d22af2d79dbd317c5165561acb384e39a470a4ca7971b35cd41674134fc0"
 dependencies = [
  "memchr",
 ]
 
 [[package]]
 name = "tsundere-vm"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc79c79524d37c192dc04423e41ecaad7f756c40e5ccec1a4f752d4e25aa1591"
+checksum = "bf5611b3bca2e5ca3d45c1d637bc776b62b5553b504f518508faec612b3c9db1"
 dependencies = [
  "swc_common",
  "swc_ecma_ast",

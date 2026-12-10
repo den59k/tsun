@@ -14,11 +14,11 @@ path = "src/main.rs"
 [dependencies]
 # chisel, the bundler, and its bytecode back end (the engine's compiler, the check of the declared
 # types, the evaluator of `comptime`), pinned to one commit. chisel-tsundere pins the engine below.
-chisel-core = { git = "https://github.com/letary/chisel", rev = "dfa3cbba773356fe13747f4b16b3f21443423cdb" }
-chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "dfa3cbba773356fe13747f4b16b3f21443423cdb" }
+chisel-core = { git = "https://github.com/letary/chisel", rev = "48ee7754eeb46859d4f6beb6352a6d3ed572d851" }
+chisel-tsundere = { git = "https://github.com/letary/chisel", rev = "48ee7754eeb46859d4f6beb6352a6d3ed572d851" }
 # The engine, the version chisel-tsundere takes (cargo links one engine for the two: a bytecode
 # file belongs to the minor version of the engine that wrote it).
-tsundere-vm = { version = "0.1", features = ["bundler"] }
+tsundere-vm = { version = "0.2", features = ["bundler"] }
 # The parser chisel parses with (the same version, so one copy): tsun parses a module that may use
 # what it does not run (CommonJS, `import()`, `import.meta`) to find it at its place.
 swc_core = { version = "=85.1.1", features = ["common", "ecma_ast", "ecma_parser", "ecma_parser_typescript", "ecma_visit"] }
@@ -32,7 +32,7 @@ tokio = { version = "1.52", default-features = false, features = ["rt", "time", 
 # The JIT (the engine's `dere` feature, Cranelift) where the engine supports it: x86_64 and
 # aarch64. Elsewhere the binary is built without it.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-tsundere-vm = { version = "0.1", features = ["bundler", "dere"] }
+tsundere-vm = { version = "0.2", features = ["bundler", "dere"] }
 
 [profile.release]
 opt-level = 3

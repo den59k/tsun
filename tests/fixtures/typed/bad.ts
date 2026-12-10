@@ -3,8 +3,8 @@ function half(x: number): f64 {
   return x / 2
 }
 
-class Named implements Struct {
-  x: f64 = 0
+class Named {
+  x: f64
   name: string = ""
 }
 
