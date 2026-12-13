@@ -1,6 +1,6 @@
 [package]
 name = "tsun"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 description = "A command-line runner for TypeScript projects: bundled by chisel, compiled to bytecode and run by the tsundere engine."
