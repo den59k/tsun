@@ -1,7 +1,7 @@
-// Typed code: numbers declared f64 and i32, a struct class, a dense array, the gates.
+// Typed code: numbers declared f64 and i32, a value type, a dense array, the gates.
 class Vec implements Struct {
-  x: f64
-  y: f64
+  x: f64 = 0
+  y: f64 = 0
   constructor(x = 0, y = 0) {
     this.x = x
     this.y = y

@@ -18,10 +18,11 @@ type i32 = number
 declare function f64(x: unknown): f64
 /** `x` as an `i32` (`x | 0`: wraps, truncates, NaN is 0). `i32 + i32` is an `f64` until wrapped so. */
 declare function i32(x: unknown): i32
-/** The marker of a struct class: `class Vec implements Struct { x: f64; y: f64 }`. Its fields are
- *  `f64` / `i32` (or values of other struct classes); it extends nothing and nothing extends it. */
+/** The marker of a value type: `class Vec implements Struct { x: f64 = 0; y: f64 = 0 }`. Its fields
+ *  are `f64` / `i32` (or other value types) and it extends nothing; a field declared with it is a
+ *  value its owner holds (a read is a copy). */
 interface Struct {}
-/** A field of a struct class's type that holds a reference: `target: Shared<Vec>`. Without it,
+/** A field of a value type that holds a reference: `target: Shared<Vec>`. Without it,
  *  such a field is a value its object owns (a read is a copy). */
 type Shared<T> = T
 /** `comptime(f)` is `f`; a call of it with constant arguments is evaluated when the program is

@@ -77,8 +77,10 @@ them as typed code:
 - `f64` is a double and `i32` a 32-bit integer. For TypeScript both are `number`.
 - `f64(x)` and `i32(x)` convert any value (`+x`, `x | 0`). They are the only way a value whose
   type is not known enters typed code.
-- A class that `implements Struct` and declares its fields `f64` / `i32` is a *struct class*: each
-  object keeps one layout for its whole life, with its numbers stored unboxed.
+- A class that declares its fields `f64` / `i32` is a *typed class*: its numbers are stored
+  unboxed, and its methods are inlined where the object is known.
+- A typed class that says `implements Struct` is a *value type*: a field declared with it is a
+  value its object owns (below).
 - `f64[]` and `i32[]` are arrays that only ever hold numbers of that kind, with no holes.
 
 ```ts
@@ -127,16 +129,16 @@ error: the result is f64, but this value is dynamic: convert it with f64(x)
 
 The rules, in short:
 
-- Declare types where values enter: parameters, results, the fields of struct classes, `f64[]`
+- Declare types where values enter: parameters, results, the fields of classes, `f64[]`
   arrays. A local variable without a type takes the type of what is assigned to it.
 - `i32 + i32` is an `f64` (it can overflow), unless it is written `i32(a + b)`. A loop counter
   tested by `i < n` stays an `i32`.
 - A function with typed parameters or a typed result is declared at the top level of its module
   and called by its name. A method or an arrow function may have typed parameters too: they are
   converted when it is called. A constructor's parameters cannot be typed.
-- A struct class has only `f64` / `i32` fields (or fields of other struct classes), extends nothing,
-  and nothing extends it.
-- A field whose type is a struct class is a value its object owns: reading `ship.pos` gives a copy,
+- A typed field has an initialiser: `x: f64 = 0`.
+- A value type has only `f64` / `i32` fields (or fields of other value types) and extends nothing.
+- A field whose type is a value type is a value its object owns: reading `ship.pos` gives a copy,
   and `ship.pos.x += 1` changes the ship. To keep a reference instead, declare it `Shared<Vec>`.
   (chisel lays such a field out as the owner's own numbers.)
 
@@ -151,8 +153,10 @@ console.log(squares[15], kelvin(25), kelvin(Number("25")))   // kelvin(25) is co
 
 The engine's rules in full are in tsundere's
 [docs/language.md](https://github.com/letary/tsundere/blob/main/docs/language.md) ("Declared
-types"), and what chisel does with struct classes and `comptime` in
-[chisel's README](https://github.com/letary/chisel#readme).
+types"), and what chisel does with typed classes, value types and `comptime` in chisel's docs:
+[typed classes](https://github.com/letary/chisel/blob/main/docs/fuse.md),
+[value types](https://github.com/letary/chisel/blob/main/docs/owned-values.md),
+[`comptime`](https://github.com/letary/chisel/blob/main/docs/comptime.md).
 
 Code that declares none of these is ordinary JavaScript and runs as before. Measured below
 ([What typed code buys](#what-typed-code-buys)): with the JIT, typed code runs 4 to 11 times faster
@@ -409,7 +413,8 @@ What the table says:
   times slower.
 - node's N-body depends on how the class declares its fields: `x: f64 = 0` (the example's form)
   takes 46 ms, `x: f64` with no value takes about 370 ms, because V8 then stores a field that held
-  `undefined` first as a boxed value. tsun and bun take the same time either way.
+  `undefined` first as a boxed value. tsun requires the value (a typed field has an initialiser);
+  bun takes the same time either way.
 
 Start-up, for a program that prints one line (best of 7, the whole process):
 
@@ -435,7 +440,7 @@ timers and its pool of threads).
 1. chisel reads the program from its file and follows its imports; tsun resolves each one to a file
    (its own files, `node_modules`, the built-in modules) and reads it.
 2. chisel links the modules into one program, leaves out what nothing uses (down to single methods
-   of classes), inlines the methods of struct classes, evaluates the calls marked `comptime`, and
+   of classes), inlines the methods of typed classes, evaluates the calls marked `comptime`, and
    checks the modules' typed code by the engine's rules. The built-in modules' imports from the
    bridges stay imports, with the signatures tsun's table gives them.
 3. The engine compiles chisel's syntax tree, with a table of the declared types beside it, to

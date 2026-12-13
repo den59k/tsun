@@ -1,7 +1,6 @@
 // The N-body simulation of the Computer Language Benchmarks Game (the Sun and the four giant
-// planets), in typed code. `Body` is a struct class: it implements `Struct` and every field is an
-// `f64`, so each instance keeps one layout for life and the engine reads and writes its fields as
-// unboxed doubles. Types are declared where values enter (fields, parameters, results, the arrays
+// planets), in typed code. `Body` is a typed class: every field is an `f64`, so the engine reads
+// and writes its fields as unboxed doubles. Types are declared where values enter (fields, parameters, results, the arrays
 // as `Body[]`); the locals in the functions take the types of what is assigned to them.
 //
 //   tsun run examples/nbody.ts            1,000,000 steps
@@ -13,10 +12,10 @@ const PI: f64 = 3.141592653589793
 const SOLAR_MASS: f64 = 4 * PI * PI
 const DAYS_PER_YEAR: f64 = 365.24
 
-class Body implements Struct {
-  // Each field starts as a number (`= 0`): to tsun a struct's field is a number from the start
-  // anyway, and an engine that tracks how a field is stored (V8) keeps it unboxed only if it never
-  // held `undefined`, which a field declared without a value does at first.
+class Body {
+  // Each field starts as a number (`= 0`): a typed field has an initialiser, and an engine that
+  // tracks how a field is stored (V8) keeps it unboxed only if it never held `undefined`, which a
+  // field declared without a value does at first.
   x: f64 = 0
   y: f64 = 0
   z: f64 = 0

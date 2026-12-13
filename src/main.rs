@@ -90,7 +90,7 @@ tsun check <file>
 
 Reads, bundles and compiles the program from <file> as `tsun run` would, without running it, and
 reports what stops it: a syntax error, an import that does not resolve, and the rules the engine
-holds typed code to (`f64` / `i32` declarations, struct classes, dense arrays). Each error is
+holds typed code to (`f64` / `i32` declarations, typed fields, dense arrays). Each error is
 printed at its place, and the exit code is 1 when there is one.
 
 This is not a TypeScript type checker: it does not check TypeScript's types. For those, run

@@ -1,5 +1,5 @@
 //! The program bundled by chisel and compiled by the engine: chisel reads the modules through
-//! tsun's hooks (`load.rs`), links them, tree-shakes them, inlines the struct classes' methods,
+//! tsun's hooks (`load.rs`), links them, tree-shakes them, inlines the typed classes' methods,
 //! evaluates the `comptime` calls (with the engine) and checks the declared types by the engine's
 //! rules; the engine compiles the tree chisel prints the bundle from, so the bytecode's positions
 //! are those of the modules (file, line, column) and its functions keep their real names, with no
@@ -48,8 +48,8 @@ pub fn bundle(loader: &Loader, options: Options) -> Result<Built, Vec<Diag>> {
         inject: vec![PRELUDE.to_string()],
         minify: options.minify,
         sourcemap: options.sourcemap,
-        // The struct classes' methods inlined and their objects replaced by their fields: only code
-        // that declares a struct class (`implements Struct`) is touched.
+        // The typed classes' methods inlined and their objects replaced by their fields: only code
+        // that declares typed fields (`f64` / `i32`) is touched.
         fuse: true,
         // The host's functions the built-in modules import (`host:fs`), typed as the host has them.
         host: Some(crate::host::table()),

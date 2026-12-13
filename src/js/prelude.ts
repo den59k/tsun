@@ -3,7 +3,7 @@
 // import (and the bundle keeps only what the program uses). The engine and chisel know the names
 // through the vocabulary tsun gives chisel (src/bundle.rs).
 //
-// For TypeScript `f64` and `i32` are `number` and a struct class is an ordinary class: the same
+// For TypeScript `f64` and `i32` are `number` and `Struct` an empty interface: the same
 // source type-checks with tsc (tsun.d.ts, which `tsun init` writes) and runs on any engine. The
 // tsundere engine reads them: a variable, a parameter or a result declared `f64` / `i32` holds a
 // double / an int32 and nothing else, proved when the program is compiled.
@@ -23,10 +23,11 @@ export function f64(x: number): number { return +x }
 /** `x` as an `i32`: `x | 0` (ToInt32: wraps, truncates, NaN is 0). */
 export function i32(x: number): number { return x | 0 }
 
-/** The marker of a struct class: `class V implements Struct { x: f64; y: f64 }`. */
+/** The marker of a value type: `class V implements Struct { x: f64 = 0; y: f64 = 0 }`. A field
+ *  declared with it is a value its owner holds: a read is a copy. */
 export interface Struct {}
 
-/** A field of a struct class's type that holds a reference (`target: Shared<Vec3>`): to
+/** A field of a value type that holds a reference (`target: Shared<Vec3>`): to
  *  TypeScript it is `T`. Without it such a field is a value its object owns. */
 export type Shared<T> = T
 
